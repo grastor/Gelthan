@@ -1,0 +1,14 @@
+# Local build and release output
+/build/
+/Gelthan.exe
+*.zip
+*.obj
+*.o
+# Private user data and audio
+.gelthan-bridge/
+.buddy-bridge/
+jobs-done.wav
+*.dat
+*.log
+__pycache__/
+.env

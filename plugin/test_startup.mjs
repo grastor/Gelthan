@@ -1,0 +1,20 @@
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const prefix=`
+export const commands=[];
+export const seen=[];
+const configuredExe=()=>'/fake/Gelthan.exe';
+const windowsSender=()=>async (...args)=>{commands.push(args);return true;};
+const makeNotifier=()=>({enqueue:async(event)=>seen.push(event),dispose:async()=>{}});
+`;
+const read=n=>readFileSync(new URL(n,import.meta.url),'utf8');
+const load=async s=>import('data:text/javascript;base64,'+Buffer.from(s).toString('base64'));
+const v1=await load(prefix+read('./v1.mjs'));
+const p=await v1.Gelthan({client:{}});
+assert.deepEqual(v1.commands,[['--start']]);
+await p.event({event:{type:'session.idle'}});
+assert.deepEqual(v1.seen,[{type:'session.idle'}]);
+const v2=await load(prefix+read('./v2.mjs').replace("import {Plugin} from '@opencode/plugin';","const Plugin={define:x=>x};"));
+const dispose=v2.default.setup({event:{subscribe:async function*(){yield {type:'session.execution.started'};}}});
+await new Promise(r=>setTimeout(r,10));assert.deepEqual(v2.commands,[['--start']]);assert.equal(v2.seen[0].type,'session.execution.started');dispose();
+console.log('PASS: V1 and V2 initialize Gelthan with --start before first task');
